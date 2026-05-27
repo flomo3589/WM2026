@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="apple-mobile-web-app-capable" content="yes"/>
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+  <meta name="apple-mobile-web-app-title" content="WM 2026"/>
+  <meta name="theme-color" content="#0d1525"/>
+  <title>Panini WM 2026 Sticker Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { background: linear-gradient(160deg,#070b17 0%,#0d1525 55%,#08101e 100%); color: #f0e8d8; font-family: Georgia, serif; min-height: 100vh; min-height: -webkit-fill-available; }
+    button { font-family: sans-serif; cursor: pointer; border: none; transition: all 0.15s; }
+    input { font-family: sans-serif; }
+    input:focus { outline: none; }
+    #root { max-width: 940px; margin: 0 auto; padding: 18px 14px 40px; position: relative; z-index: 1; }
+    .ambient { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse 55% 35% at 10% 8%,rgba(0,184,122,0.055) 0,transparent 70%),radial-gradient(ellipse 45% 35% at 90% 92%,rgba(41,182,246,0.04) 0,transparent 70%); }
+    .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 9999; padding: 9px 22px; border-radius: 8px; font-size: 13px; font-family: sans-serif; box-shadow: 0 4px 22px rgba(0,0,0,0.5); white-space: nowrap; }
+    .bar-wrap { background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+    .bar-fill { border-radius: 99px; transition: width 0.35s; }
+    .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 12px; }
+    .sticker-row { border-radius: 9px; padding: 8px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .count-ctrl { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .count-btn { width: 22px; height: 22px; border-radius: 5px; font-size: 15px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+    .nav-btn { padding: 8px 14px; border-radius: 8px; font-size: 12px; letter-spacing: 0.3px; }
+    .team-card { border-radius: 10px; padding: 11px; cursor: pointer; transition: all 0.18s; }
+    .back-btn { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1) !important; color: #7a8fa0; border-radius: 8px; padding: 7px 15px; font-size: 12px; margin-bottom: 20px; display: inline-block; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+    .grid-auto-180 { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 7px; }
+    .grid-auto-165 { display: grid; grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); gap: 7px; }
+    .grid-auto-190 { display: grid; grid-template-columns: repeat(auto-fill,minmax(190px,1fr)); gap: 9px; }
+    .search-input { width: 100%; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 8px; padding: 9px 13px; color: #f0e8d8; font-size: 13px; margin-bottom: 14px; }
+    .add-input { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.11); border-radius: 7px; padding: 8px 11px; color: #f0e8d8; font-size: 13px; }
+    @media (max-width: 400px) { .grid-4 { grid-template-columns: repeat(2,1fr); } }
+  </style>
+</head>
+<body>
+<div class="ambient"></div>
+<div id="root"></div>
+
+<script>
+const TEAMS = [
+  {code:"MEX",name:"Mexiko",flag:"🇲🇽",group:"A",players:["Wappen","Luis Malagón","Johan Vásquez","Jorge Sánchez","César Montes","Jesús Gallardo","Israel Reyes","Diego Lainez","Carlos Rodríguez","Edson Álvarez","Orbelin Pineda","Marcel Ruiz","Mannschaftsfoto","Erick Sánchez","Hirving Lozano","Santiago Giménez","Raúl Jiménez","Alexis Vega","Roberto Alvarado","César Huerta"],owned:[10,12,14,15]},
+  {code:"RSA",name:"Südafrika",flag:"🇿🇦",group:"A",players:["Wappen","Ronwen Williams","Sipho Chaine","Aubrey Modiba","Siyanda Xulu","Mbekezeli Mbonambi","Sifiso Ngezana","Khuliso Mudau","Nkosinathi Sibisi","Tsepo Mokoena","Thalente Mbatha","Katlego Mokwena","Mannschaftsfoto","Mihlali Baas","Virwa Sithole","Sipho Mbule","Dale Foster","Idraam Rayners","Mohau Nkota","Oswin Appollis"],owned:[]},
+  {code:"KOR",name:"Korea Republic",flag:"🇰🇷",group:"A",players:["Wappen","Hyeonwoo Jo","Seunggyu Kim","Minjae Kim","Yuanmin Cho","Youngwoo Seol","Hanbeom Lee","Taeseok Lee","Hyungjae Lee","Jaesung Lee","Inbeom Hwang","Kangin Lee","Mannschaftsfoto","Seungho Paik","Jens Castrop","Donggyeong Lee","Djesung Cho","Heungmin Son","Heehan Hwang","Hyeongyu Oh"],owned:[16]},
+  {code:"CZE",name:"Tschechien",flag:"🇨🇿",group:"A",players:["Wappen","Matej Kovář","Jindřich Staněk","Ladislav Krejčí","Vladimír Coufal","Jaroslav Zelený","Tomáš Holeš","David Zima","Michal Sadílek","Lukáš Provod","Lukáš Červ","Tomáš Souček","Mannschaftsfoto","Pavel Šulc","Matej Vydra","Vasil Kušej","Tomáš Chorý","Václav Červný","Adam Hložek","Patrik Schick"],owned:[]},
+  {code:"CAN",name:"Kanada",flag:"🇨🇦",group:"B",players:["Wappen","Dayne St. Clair","Alphonso Davies","Alistair Johnston","Samuel Adekugbe","Richie Laryea","Derek Cornelius","Moise Bombito","Kamal Miller","Stephen Eustaquio","Ismaël Koné","Jonathan Osorio","Mannschaftsfoto","Jacob Shaffelburg","Monheu Chromière","Nico Sigur","Tajon Buchanan","Liam Millar","Cyle Larin","Jonathan David"],owned:[13]},
+  {code:"BIH",name:"Bosnien-Herzeg.",flag:"🇧🇦",group:"B",players:["Wappen","Nikola Vasilj","Amar Dedić","Sead Kolašinac","Tarik Muharević","Nihad Mujakić","Nikola Katić","Amir Hadžiahmetović","Benjamin Tahirović","Armin Gigović","Ivan Šunjić","Ivan Bašić","Mannschaftsfoto","Dženis Burwić","Esmir Bajraktarević","Amar Menir","Dzedin Demirović","Edin Džeko","Saned Bazdar","Karis Tabakovic"],owned:[]},
+  {code:"QAT",name:"Katar",flag:"🇶🇦",group:"B",players:["Wappen","Meshaal Marsham","Sultan Albrake","Lucas Mendes","Homam Ahmed","Boualem Khoukhi","Pedro Miguel","Tarek Salman","Mohammed Mannai","Karim Boudiaf","Assim Madibo","Jamed Fateh","Mannschaftsfoto","Mohammed Waad","Abdulazig Hayem","Hassan Al-Haydos","Edmilson Junior","Akram Hassan Afif","Ahmed Al-Ganehi","Al Moez Ali"],owned:[1]},
+  {code:"SUI",name:"Schweiz",flag:"🇨🇭",group:"B",players:["Wappen","Gregor Kobel","Yvon Mvogo","Manuel Akanji","Ricardo Rodriguez","Nico Elvedi","Aurèle Amenda","Fabian Widmer","Granit Xhaka","Denis Zakaria","Remo Freuler","Fabian Rieder","Mannschaftsfoto","Ardon Jashari","Johan Manzambi","Michel Aebischer","Breel Embolo","Rubén Vargas","Dan Ndoye","Zeki Amdouni"],owned:[12,16]},
+  {code:"BRA",name:"Brasilien",flag:"🇧🇷",group:"C",players:["Wappen","Alisson","Bento","Marquinhos","Éder Militão","Gabriel Magalhães","Danilo","Wesley","Lucas Paquetá","Casemiro","Bruno Guimarães","Luiz Henrique","Mannschaftsfoto","Vinícius Júnior","Rodrygo","João Pedro","Matheus Cunha","Gabriel Martinelli","Raphinha","Estêvão"],owned:[15]},
+  {code:"MAR",name:"Marokko",flag:"🇲🇦",group:"C",players:["Wappen","Yassine Bounou","Munir El Kajoui","Achraf Hakimi","Noussair Mazraoui","Nayef Aguerd","Romain Saïss","Jango El Yamiq","Adam Masina","Sofyan Amrabat","Ezzedine Ounahi","Eliesse Ben Seghir","Mannschaftsfoto","Bilal El Khannouss","Ismaël Saibari","Youssef En-Nesyri","Abde Ezzalzouli","Soufiane Rahimi","Brahim Díaz","Ayoub El Kaabi"],owned:[3,12,17]},
+  {code:"HAI",name:"Haiti",flag:"🇭🇹",group:"C",players:["Wappen","Johny Placide","Carlens Arcus","Martin Expérience","Jean-Kevin Duverne","Ricardo Adé","Duke Lacroix","Garven Metusala","Hannes Delcroix","Léverton Pierre","Danley Jean Jacques","Jean-Michel Bellegarde","Mannschaftsfoto","Christopher Attys","Derrick Etienne Jr.","Josué Casimir","Ruben Providence","Duckens Nazon","Louicius Deedson","Frantzdy Pierrot"],owned:[10,11,14,18,20]},
+  {code:"SCO",name:"Schottland",flag:"🏴󠁧󠁢󠁳󠁣󠁴󠁿",group:"C",players:["Wappen","Angus Gunn","Jack Hendry","Kieran Tierney","Aaron Hickey","Andrew Robertson","Scott McKenna","John Souttar","Anthony Ralston","Grant Hanley","Scott McTominay","Billy Gilmour","Mannschaftsfoto","Lewis Ferguson","Ryan Christie","Kenny McLean","John McGinn","Lyndon Dykes","Che Adams","Ben Doak"],owned:[4,9]},
+  {code:"USA",name:"USA",flag:"🇺🇸",group:"D",players:["Wappen","Matt Freese","Chris Richards","Tim Ream","Mark McKenzie","Alex Freeman","Antonee Robinson","Tyler Adams","Tanner Tessmann","Weston McKennie","Cristian Roldan","Timothy Weah","Mannschaftsfoto","Diego Luna","Malik Tillman","Christian Pulisic","Brenden Aaronson","Ricardo Pepi","Haji Wright","Folarin Balogun"],owned:[20]},
+  {code:"PAR",name:"Paraguay",flag:"🇵🇾",group:"D",players:["Wappen","Roberto Fernández","Orlando Gill","Gustavo Gómez","Fabián Balbuena","Juan José Cáceres","Omar Alderete","Júnior Alonso","Mathías Villasanti","Diego Gómez","Damián Bobadilla","Andrés Cubas","Mannschaftsfoto","Matías Galarza Fonda","Julio Enciso","Alejandro Romero Gamarra","Miguel Almirón","Ramón Sosa","Ángel Romero","Antonio Sanabria"],owned:[16]},
+  {code:"AUS",name:"Australien",flag:"🇦🇺",group:"D",players:["Wappen","Mathew Ryan","Joe Gauci","Harry Souttar","Alessandro Circati","Jordan Bos","Aziz Behich","Cameron Burgess","Lewis Miller","Milos Degenek","Jackson Irvine","Riley McGree","Mannschaftsfoto","Aiden O'Neill","Connor Metcalfe","Patrick Yazbek","Craig Goodwin","Kusini Yengi","Nestory Irankunda","Mohamed Toure"],owned:[4,17]},
+  {code:"TUR",name:"Türkei",flag:"🇹🇷",group:"D",players:["Wappen","Uğurcan Çakır","Mert Müldür","Zeki Çelik","Abdülkerim Bardakcı","Çağlar Söyüncü","Merih Demiral","Ferdi Kadıoğlu","Kaan Ayhan","İsmail Yüksek","Hakan Çalhanoğlu","Orkun Kökçü","Mannschaftsfoto","Arda Güler","Berkan Kahveci","Yunus Akgün","Can Uzun","Baris Alper Yilmaz","Kerem Aktürkoğlu","Kenan Yildiz"],owned:[]},
+  {code:"GER",name:"Deutschland",flag:"🇩🇪",group:"E",players:["Wappen","Marc-André ter Stegen","Jonathan Tah","David Raum","Nico Schlotterbeck","Antonio Rüdiger","Waldemar Anton","Role Baku","Maximilian Mittelstedt","Joshua Kimmich","Florian Wirtz","Felix Nmecha","Mannschaftsfoto","Leon Goretzka","Jamal Musiala","Serge Gnabry","Kai Havertz","Leroy Sané","Karim Adeyemi","Nick Woltemade"],owned:[1,5,9,19]},
+  {code:"CUW",name:"Curaçao",flag:"🇨🇼",group:"E",players:["Wappen","Eloy Room","Armando Obispo","Sherel Floranus","Jurien Gaari","Joshua Brenet","Rishken van Elima","Shranoy Sambo","Livano Comenencia","Godfried Roemeratoe","Juninho Bacuna","Leandro Bacuna","Mannschaftsfoto","Tanju Chong","Kenji Gorré","Jearl Margaritha","Jurgen Locadia","Jeremy Antonisse","Genuine Kastaneer","Sontje Hansen"],owned:[18]},
+  {code:"CIV",name:"Côte d'Ivoire",flag:"🇨🇮",group:"E",players:["Wappen","Yahia Fofana","Ghislain Konan","Willi Fréti Singo","Odilon Kossounou","Evan Ndicka","Willy Boly","Emmanuel Agbadou","Ousmane Diomande","Franck Kessié","Seko Fofana","Ibrahim Sangaré","Mannschaftsfoto","Jean-Philippe Gbamin","Amad Diallo","Sébastien Haller","Simon Adingra","Yann Diomande","Evann Guessand","Oumari Diaité"],owned:[2]},
+  {code:"ECU",name:"Ecuador",flag:"🇪🇨",group:"E",players:["Wappen","Hernán Galíndez","Gonzalo Valle","Piero Hincapié","Pervis Estupiñán","William Pacho","Ángelo Preciado","Joel Ordóñez","Moisés Caicedo","Alan Franco","Kendry Páez","Perné Vite","Mannschaftsfoto","John Yeboah","Leonardo Campana","Fernando Plata","Martín Angulo","Alan Minda","Kevin Rodríguez","Enner Valencia"],owned:[3,14]},
+  {code:"JPN",name:"Japan",flag:"🇯🇵",group:"F",players:["Wappen","Zion Suzuki","Henry Kameoko Mochizuki","Ayumu Seiko","Jkunnsuke Suzuki","Shogo Taniguchi","Tsuyoshi Watanabe","Kaoru Sano","Yuki Soma","Ao Tanaka","Daichi Kamada","Takefusa Kubo","Mannschaftsfoto","Ritsu Doan","Keito Nakamura","Takumi Minamino","Shuto Machino","Junya Ito","Koki Ogawa","Anse Ueda"],owned:[1]},
+  {code:"NED",name:"Niederlande",flag:"🇳🇱",group:"F",players:["Wappen","Bart Verbruggen","Virgil van Dijk","Micky van de Ven","Jurriën Timber","Denzel Dumfries","Nathan Aké","Jerémie Frimpong","Jan Paul van Hecke","Tijjani Reijnders","Ryan Gravenberch","Teun Koopmeiners","Mannschaftsfoto","Frenkie de Jong","Xavi Simons","Justin Kluivert","Memphis Depay","Donyell Malen","Wout Weghorst","Cody Gakpo"],owned:[]},
+  {code:"SWE",name:"Schweden",flag:"🇸🇪",group:"F",players:["Wappen","Viktor Johansson","Isak Hien","Gabriel Gudmundsson","Emil Holm","Victor Nilsson Lindelöf","Gustaf Lagerbielke","Lucas Bergvall","Hugo Larsson","Jesper Karlström","Yasin Ayari","Mattias Svanberg","Mannschaftsfoto","Dane Svensson","Ken Sema","Robin Baroghaj","Dejan Kulusevski","Anthony Elanga","Alexander Isak","Viktor Gyökeres"],owned:[]},
+  {code:"TUN",name:"Tunesien",flag:"🇹🇳",group:"F",players:["Wappen","Bechir Ben Saïd","Aymen Dahmen","Yan Valery","Montassar Talbi","Yassine Meriah","Ali Abdi","Dylan Bronn","Ellyes Skhiri","Aïssa Laïdouni","Ferjani Sassi","Mohamed Ali Ben Romdhane","Mannschaftsfoto","Hannibal Mejbri","Elias Achouri","Elias Saad","Hazem Mastouri","Ismaël Gharbi","Saifallah Ltaief","Nima Slim"],owned:[7,15]},
+  {code:"BEL",name:"Belgien",flag:"🇧🇪",group:"G",players:["Wappen","Thibaut Courtois","Arthur Theate","Timothy Castagne","Zeno Debast","Brandon Mechele","Maxim De Cuyper","Thomas Meunier","Youri Tielemans","Amadou Onana","Nicolas Raskin","Alexis Saelemaekers","Mannschaftsfoto","Hans Vanaken","Kevin De Bruyne","Johan Doku","Charles De Ketelaere","Leandro Trossard","Loïs Openda","Romelu Lukaku"],owned:[16]},
+  {code:"EGY",name:"Ägypten",flag:"🇪🇬",group:"G",players:["Wappen","Mohamed Elshenawy","Mohamed Hany","Mohamed Hamdy","Wasser Ibrahim","Khaled Sorrhi","Ramy Rabia","Hosam Abdelmaguid","Ahmed Fatouh","Marwan Attia","Zizo","Hamdy Fathy","Mannschaftsfoto","Mohamad Lasheen","Emam Ashour","Osama Faisal","Mohamed Salah","Mostafa Mohamed","Trezeguet","Omar Marmoush"],owned:[7,9,11,16]},
+  {code:"IRN",name:"Iran",flag:"🇮🇷",group:"G",players:["Wappen","Alireza Beiranvand","Morteza Pouraliganji","Ehsan Hajsafi","Milad Mohammadi","Shouje Khalilzadeh","Ramin Rezaeian","Hossein Kanani","Sadegh Moharrami","Saleh Hardani","Saeed Ezatolahi","Saman Ghoddos","Mannschaftsfoto","Omid Noorafkan","Roozbeh Cheshmi","Mohammad Mohebi","Sardar Azmoun","Mehdi Taremi","Alireza Jahanbakhsh","Ali Gholizadeh"],owned:[1,20]},
+  {code:"NZL",name:"Neuseeland",flag:"🇳🇿",group:"G",players:["Wappen","Max Crocombe","Alex Paulsen","Michael Boxall","Liberato Cacace","Tim Payne","Tyler Bindon","Francis de Vries","Finn Surman","Joe Bell","Sarpreet Singh","Ryan Thomas","Mannschaftsfoto","Matthew Garbett","Marco Stamenic","Ben Old","Chris Wood","Elijah Just","Callum McCowatt","Kosta Barbarouses"],owned:[1,5,6,17]},
+  {code:"ESP",name:"Spanien",flag:"🇪🇸",group:"H",players:["Wappen","Unai Simón","Robin Le Normand","Aymeric Laporte","Dean Huijsen","Pedro Porro","Dani Carvajal","Marc Cucurella","Martín Zubimendi","Rodri","Pedri","Fabián Ruiz","Mannschaftsfoto","Mikel Merino","Lamine Yamal","Dani Olmo","Nico Williams","Ferran Torres","Álvaro Morata","Mikel Oyarzabal"],owned:[]},
+  {code:"CPV",name:"Kap Verde",flag:"🇨🇻",group:"H",players:["Wappen","Vozinha","Logan Costa","Figo","Dinev","Stephy Mavididi","Wagner Pina","João Paulo","Yanick Semedo","Kevin Pina","Patrick Andrade","Jamiro Monteiro","Mannschaftsfoto","Derry Duarte","Garry Rodrigues","Jovane Cabral","Ryan Mendes","Dallon Livramento","Willy Semedo","Bebé"],owned:[3,19]},
+  {code:"KSA",name:"Saudi-Arabien",flag:"🇸🇦",group:"H",players:["Wappen","Nawaf Alaqidi","Abdulrahman Alsanidi","Saud Abdulhamid","Nawaf Buwashl","Jebali Thiri","Moteb Alharbi","Hassan Altambakti","Musab Aljuwayr","Ziyad Aljohari","Abdullah Alkhaibarri","Nasser Aldawsari","Mannschaftsfoto","Saleh Abu Alshimat","Marwan Alsahafi","Salem Aldawsari","Abdulrahman Alobud","Feras Albrikan","Saleh Alshehri","Abdullah Alhamdan"],owned:[16]},
+  {code:"URU",name:"Uruguay",flag:"🇺🇾",group:"H",players:["Wappen","Sergio Rochet","Santiago Mele","Ronald Araújo","José María Giménez","Sebastián Cáceres","Mathías Olivera","Guillermo Varela","Nahitan Nández","Federico Valverde","Giorgian De Arrascaeta","Rodrigo Bentancur","Mannschaftsfoto","Manuel Ugarte","Nicolás De La Cruz","Maxi Araújo","Darwin Núñez","Federico Viñas","Rodrigo Aguirre","Facundo Pellistri"],owned:[6,9,14]},
+  {code:"FRA",name:"Frankreich",flag:"🇫🇷",group:"I",players:["Wappen","Mike Maignan","Théo Hernández","William Saliba","Jules Koundé","Ibrahima Konaté","Dayot Upamecano","Lucas Digne","Aurélien Tchouaméni","Eduardo Camavinga","Manu Koné","Adrien Rabiot","Mannschaftsfoto","Michael Olise","Ousmane Dembélé","Bradley Barcola","Désiré Doué","Kingsley Coman","Hugo Ekitike","Kylian Mbappé"],owned:[12]},
+  {code:"SEN",name:"Senegal",flag:"🇸🇳",group:"I",players:["Wappen","Édouard Mendy","Yehsaini Diouf","Abdissa Niakamate","Abdoulaye Seck","Isidore Jatta","El Hadji Malick Diouf","Kaldou Koulibaly","Idrissa Gana Guéye","Pape Matar Sarr","Pape Guéye","Habib Diarra","Mannschaftsfoto","Lamine Camara","Sadio Mané","Ismaïla Sarr","Boulaye Dia","Iliman Ndiaye","Nicolas Jackson","Krépin Diatta"],owned:[13,14,20]},
+  {code:"IRQ",name:"Irak",flag:"🇮🇶",group:"I",players:["Wappen","Jalal Hassam","Rebin Sulaka","Hussein Ali","Akam Hashem","Marko Farji","Zaid Tahseen","Namk Younis","Zidane Iqbal","Amri Al-Ammiari","Ibrahim Bayesh","Ali Jassim","Mannschaftsfoto","Youssef Amyn","Anwar Sher","Anniko Farja","Osama Rashid","Ali Al-Hamadi","Aymen Hussein","Mohanad Ali"],owned:[20]},
+  {code:"NOR",name:"Norwegen",flag:"🇳🇴",group:"I",players:["Wappen","Ørjan Nyland","Julian Ryerson","Leo Østigård","Kristoffer Vassbakk Ajer","Marcus Holmgren Pedersen","David Møller Wolfe","Tore Bjørn Heggen","Morten Thorsby","Martin Ødegaard","Sander Berge","Andreas Schjelderup","Mannschaftsfoto","Patrick Berg","Erling Haaland","Alexander Sørloth","Aron Dønnum","Jørgen Strand Larsen","Antonio Nusa","Oscar Bobb"],owned:[4,15]},
+  {code:"ARG",name:"Argentinien",flag:"🇦🇷",group:"J",players:["Wappen","Emiliano Martínez","Nahuel Molina","Cristian Romero","Nicolás Otamendi","Nicolás Tagliafico","Leonardo Balerdi","Enzo Fernández","Alexis Mac Allister","Rodrigo De Paul","Ezequiel Palacios","Leandro Paredes","Mannschaftsfoto","Nico Paz","Franco Mastantuono","Nico González","Lionel Messi","Lautaro Martínez","Julián Álvarez","Giuliano Simeone"],owned:[6,9,20]},
+  {code:"ALG",name:"Algerien",flag:"🇩🇿",group:"J",players:["Wappen","Alexis Guendouz","Ramy Bensebaini","Youcef Atal","Raman Aït-Nouri","Mohamed-Amine Tougai","Aïssa Mandi","Ismaël Bennacer","Houssem Aouar","Hicham Boudaoui","Ramiz Zerrouki","Naël Bentaleb","Mannschaftsfoto","Farès Chaïbi","Riad Mahrez","Saïd Benrahma","Anis Hadj Moussa","Amine Gouiri","Baghdad Bounedjah","Mohamed Amoura"],owned:[4,7]},
+  {code:"AUT",name:"Österreich",flag:"🇦🇹",group:"J",players:["Wappen","Alexander Schlager","Patrick Pentz","David Alaba","Kevin Danso","Phillipp Lienhart","Stefan Posch","Phillipp Mwene","Alexander Prass","Xaver Schlager","Marcel Sabitzer","Konrad Laimer","Mannschaftsfoto","Florian Grillitsch","Nicolas Seiwald","Romano Schmid","Patrick Wimmer","Christoph Baumgartner","Michael Gregoritsch","Marko Arnautovic"],owned:[10,16]},
+  {code:"JOR",name:"Jordanien",flag:"🇯🇴",group:"J",players:["Wappen","Yazeed Abulaila","Hesam Haddad","Mohammad Abu Hashish","Yazin Al-Arab","Abdullah Na'sib","Saleem Obaid","Mohammad Abualnadi","Ibrahim Saadeh","Nizar Al-Rashdan","Noor Al-Rawabdeh","Mohammad Abu Tama","Mannschaftsfoto","Amer Jamous","Mousa Al-Taamari","Yazan Al-Naimat","Mahmoud Al-Mardi","Ali Olwan","Mohammad Abu Zrayo","Ibrahim Sabra"],owned:[16,20]},
+  {code:"POR",name:"Portugal",flag:"🇵🇹",group:"K",players:["Wappen","Diogo Costa","José Sá","Rúben Dias","João Cancelo","Diogo Dalot","Nuno Mendes","Gonçalo Inácio","Bernardo Silva","Bruno Fernandes","Rúben Neves","Vitinha","Mannschaftsfoto","João Neves","Cristiano Ronaldo","Francisco Trincão","João Félix","Gonçalo Ramos","Pedro Neto","Rafael Leão"],owned:[3]},
+  {code:"COD",name:"Kongo DR",flag:"🇨🇩",group:"K",players:["Wappen","Lionel Mpasi","Aaron Wan-Bissaka","Axel Tuanzebe","Arthur Masuaku","Chancel Mbemba","Joris Kayembe","Charles Pickel","Ngalowel Mukau","Edo Kavembe","Samuel Moutoussamy","Nomi Sadiki","Mannschaftsfoto","Théo Bongonda","Meschack Elia","Yoané Wissa","Brani Gipenga","Fiston Miavele","Cédric Bakambu","Nathanaël Mbuku"],owned:[]},
+  {code:"UZB",name:"Usbekistan",flag:"🇺🇿",group:"K",players:["Wappen","Utkirbek Yusupov","Farrukh Sayfiev","Sherzod Nasrullaev","Umár Eshmurodov","Husnidin Aliolov","Rustam Ashurmatov","Khojakbar Alijonov","Abdukodir Khusanov","Odiljon Hamrobekov","Otabek Shukurov","Jamsid Iskanderov","Mannschaftsfoto","Azizbek Turgunboev","Khojimat Erkinov","Eldor Shomurodov","Oston Urunov","Jaloliddin Masharipov","Igor Sergeev","Abbosbek Fayzullaev"],owned:[15,17]},
+  {code:"COL",name:"Kolumbien",flag:"🇨🇴",group:"K",players:["Wappen","Camilo Vargas","David Ospina","Davinson Sánchez","Yerry Mina","Dávinson Múnera","Johan Mojica","Jhon Lucumi","Santiago Arias","Jefferson Lerma","Kevin Castaño","Richard Rios","Mannschaftsfoto","James Rodríguez","Juan Fernando Quintero","Jorge Carrascal","Jhon Arias","Jhon Córdoba","Luis Suárez","Luis Díaz"],owned:[12,14]},
+  {code:"ENG",name:"England",flag:"🏴󠁧󠁢󠁥󠁮󠁧󠁿",group:"L",players:["Wappen","Jordan Pickford","John Stones","Marc Guéhi","Ezri Konsa","Trent Alexander-Arnold","Reece James","Dan Burn","Jordan Henderson","Declan Rice","Jude Bellingham","Cole Palmer","Mannschaftsfoto","Morgan Rogers","Anthony Gordon","Phil Foden","Bukayo Saka","Harry Kane","Marcus Rashford","Ollie Watkins"],owned:[1,10]},
+  {code:"CRO",name:"Kroatien",flag:"🇭🇷",group:"L",players:["Wappen","Dominik Livaković","Duje Ćaleta-Car","Joško Gvardiol","Josip Stanišić","Luka Vušković","Josip Šutalo","Kristijan Jakić","Luka Modrić","Mateo Kovačić","Martin Baturina","Lovro Majer","Mannschaftsfoto","Mario Pašalić","Petar Sučić","Nini Perišić","Marko Pašalić","Ante Budimir","Andrej Kramarić","Franko Ivanović"],owned:[9]},
+  {code:"GHA",name:"Ghana",flag:"🇬🇭",group:"L",players:["Wappen","Lawrence Ati-Zigi","Theo Lanptey","Mohammed Salisu","Alidu Seidu","Alexander Djiku","Gideon Mensah","Caleb Yirenkyi","Abdul Issahaku Fatawu","Thomas Partey","Salis Abdul Samed","Kamaldeen Sulemana","Mannschaftsfoto","Mohammed Kudus","Inaki Williams","Jordan Ayew","Andre Ayew","Joseph Paintsil","Osman Bukari","Antoine Semenyo"],owned:[]},
+  {code:"PAN",name:"Panama",flag:"🇵🇦",group:"L",players:["Wappen","Orlando Mosquera","Luis Mejía","Fidel Escobar","Andrés Andrade","Michael Amir Murillo","Eric Davis","José Córdoba","César Blackman","Cristian Martínez","Aníbal Godoy","Adalberto Carrasquilla","Mannschaftsfoto","Edgar Bárcenas","Carlos Harvey","Ismael Díaz","José Fajardo","Cédric Waterman","José Luis Rodríguez","Alberto Quintero"],owned:[13,15]},
+];
+
+const SECTIONS = [
+  {id:"FWC",name:"FIFA World Cup 2026",emoji:"🏆",color:"#00b87a",stickers:[
+    {id:"FWC1",label:"Offizielles Emblem"},{id:"FWC2",label:"Offizielles Maskottchen"},
+    {id:"FWC3",label:"Offizieller Spielball"},{id:"FWC4",label:"Offizieller Slogan"},
+    {id:"FWC5",label:"Host Countries – Ball"},{id:"FWC6",label:"Kanada – Host Emblem"},
+    {id:"FWC7",label:"Mexiko – Host Emblem"},{id:"FWC8",label:"USA – Host Emblem"},
+    {id:"FWC9",label:"WM-Historie – Uruguay 1930"},{id:"FWC10",label:"WM-Historie – Italy 1934"},
+    {id:"FWC11",label:"WM-Historie – France 1938"},{id:"FWC12",label:"WM-Historie – Uruguay 1950"},
+    {id:"FWC13",label:"WM-Historie – Switzerland 1954"},{id:"FWC14",label:"WM-Historie – Sweden 1958"},
+    {id:"FWC15",label:"WM-Historie – Chile 1962"},{id:"FWC16",label:"WM-Historie – England 1966"},
+    {id:"FWC17",label:"WM-Historie – Mexico 1970"},{id:"FWC18",label:"WM-Historie – Germany 1974"},
+    {id:"FWC19",label:"WM-Historie – Argentina 1978"},{id:"FWC20",label:"WM-Historie – Spain 1982"},
+    {id:"FWC21",label:"WM-Historie – Mexico 1986"},{id:"FWC22",label:"WM-Historie – Italy 1990"},
+    {id:"FWC23",label:"WM-Historie – USA 1994"},{id:"FWC24",label:"WM-Historie – France 1998"},
+    {id:"FWC25",label:"WM-Historie – Korea/Japan 2002"},{id:"FWC26",label:"WM-Historie – Germany 2006"},
+    {id:"FWC27",label:"WM-Historie – South Africa 2010"},{id:"FWC28",label:"WM-Historie – Brazil 2014"},
+    {id:"FWC29",label:"WM-Historie – Russia 2018"},{id:"FWC30",label:"WM-Historie – Qatar 2022"},
+  ]},
+  {id:"CC",name:"Coca-Cola Stars",emoji:"⭐",color:"#e8002d",stickers:[
+    {id:"CC1",label:"Lamine Yamal"},{id:"CC2",label:"Joshua Kimmich"},
+    {id:"CC3",label:"Eduardo Camavinga"},{id:"CC4",label:"Joško Gvardiol"},
+    {id:"CC5",label:"Federico Valverde"},{id:"CC6",label:"Virgil van Dijk"},
+    {id:"CC7",label:"Alphonso Davies"},{id:"CC8",label:"Raúl Jiménez"},
+    {id:"CC9",label:"William Saliba"},{id:"CC10",label:"Lautaro Martínez"},
+    {id:"CC11",label:"Harry Kane"},{id:"CC12",label:"Antonee Robinson"},
+  ]},
+];
+
+const GC = {A:"#f44336",B:"#ff9800",C:"#fdd835",D:"#66bb6a",E:"#29b6f6",F:"#7e57c2",G:"#ec407a",H:"#26c6da",I:"#ff7043",J:"#ab47bc",K:"#26a69a",L:"#ef5350"};
+const GROUPS = "ABCDEFGHIJKL".split("");
+const KEY = "panini-wm2026-v4";
+const TOTAL = SECTIONS.reduce((a,s)=>a+s.stickers.length,0) + TEAMS.length*20;
+
+function buildInitial() {
+  const c={};
+  TEAMS.forEach(t=>(t.owned||[]).forEach(p=>{ c[t.code+"_"+p]=1; }));
+  return c;
+}
+
+function loadCol() {
+  try { const s=localStorage.getItem(KEY); if(s) return JSON.parse(s); } catch{}
+  const i=buildInitial(); try{localStorage.setItem(KEY,JSON.stringify(i));}catch{} return i;
+}
+
+// State
+let col=loadCol();
+let view="home", active=null, search="";
+
+function save() { try{localStorage.setItem(KEY,JSON.stringify(col));}catch{} }
+function inc(id,by=1){ col[id]=(col[id]||0)+by; save(); render(); }
+function dec(id){ if(!col[id]) return; col[id]<=1?delete col[id]:col[id]--; save(); render(); }
+
+function showToast(msg,err=false) {
+  let t=document.querySelector(".toast"); if(t) t.remove();
+  t=document.createElement("div"); t.className="toast";
+  t.style.cssText=`background:${err?"#3a0c0c":"#0b2416"};border:1px solid ${err?"#ef5350":"#66bb6a"};color:#fff;`;
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2400);
+}
+
+function getStats() {
+  let owned=0,doubles=0;
+  Object.values(col).forEach(v=>{ if(v>0)owned++; if(v>1)doubles++; });
+  return{owned,doubles,missing:TOTAL-owned,pct:Math.round(owned/TOTAL*100)};
+}
+
+function tProg(code) {
+  let o=0; for(let i=1;i<=20;i++) if((col[code+"_"+i]||0)>0) o++;
+  return{owned:o,total:20,pct:Math.round(o/20*100)};
+}
+
+function sProg(sec) {
+  const o=sec.stickers.filter(s=>(col[s.id]||0)>0).length;
+  return{owned:o,total:sec.stickers.length,pct:Math.round(o/sec.stickers.length*100)};
+}
+
+function barHTML(pct,color,h=4) {
+  return `<div class="bar-wrap" style="height:${h}px"><div class="bar-fill" style="height:100%;width:${pct}%;background:${color}"></div></div>`;
+}
+
+function countCtrl(id) {
+  const cnt=col[id]||0;
+  const cc=cnt>1?"#fdd835":cnt===1?"#a5d6a7":"#2a3a4a";
+  return `<div class="count-ctrl">
+    <button class="count-btn" style="background:rgba(239,83,80,0.15);color:#ef5350" onclick="dec('${id}')">−</button>
+    <span style="width:24px;text-align:center;font-family:monospace;font-weight:bold;font-size:13px;color:${cc}">${cnt}</span>
+    <button class="count-btn" style="background:rgba(102,187,106,0.15);color:#66bb6a" onclick="inc('${id}')">+</button>
+  </div>`;
+}
+
+function headerHTML() {
+  const s=getStats();
+  return `
+  <div style="text-align:center;margin-bottom:26px">
+    <div style="font-size:9px;letter-spacing:6px;color:#00b87a;font-family:sans-serif;text-transform:uppercase;margin-bottom:5px">PANINI · FIFA WORLD CUP</div>
+    <h1 style="font-size:clamp(24px,5.5vw,46px);line-height:1.1;letter-spacing:-1px;background:linear-gradient(135deg,#f5d76e 0%,#c9a227 40%,#f5e090 70%,#a07a10 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:0">Sticker Tracker</h1>
+    <div style="font-size:11px;color:#2a3a4a;letter-spacing:3px;font-family:sans-serif;margin-top:3px">WM 2026 · USA / KANADA / MEXIKO</div>
+  </div>
+  <div class="grid-4" style="margin-bottom:18px">
+    ${[["Gesammelt",s.owned,"von "+TOTAL,"#66bb6a"],["Fortschritt",s.pct+"%","vollständig","#c9a227"],["Fehlend",s.missing,"noch nötig","#ef5350"],["Dubletten",s.doubles,"zum Tauschen","#29b6f6"]].map(([l,v,sub,c])=>`
+    <div class="card" style="padding:12px 8px;text-align:center">
+      <div style="font-size:clamp(17px,3.5vw,26px);font-weight:bold;color:${c};line-height:1">${v}</div>
+      <div style="font-size:9px;color:#6a7f8a;font-family:sans-serif;letter-spacing:0.8px;text-transform:uppercase;margin-top:3px">${l}</div>
+      <div style="font-size:9px;color:#2a3a44;font-family:sans-serif">${sub}</div>
+    </div>`).join("")}
+  </div>
+  <div style="margin-bottom:22px">
+    <div class="bar-wrap" style="height:6px"><div class="bar-fill" style="height:100%;width:${s.pct}%;background:linear-gradient(90deg,#00b87a,#c9a227 50%,#29b6f6)"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:#2a3a44;margin-top:3px;font-family:sans-serif"><span>0</span><span>${TOTAL}</span></div>
+  </div>`;
+}
+
+function addBoxHTML() {
+  return `<div class="card" style="border-color:rgba(201,162,39,0.18);padding:14px 16px;margin-bottom:22px">
+    <div style="font-size:9px;letter-spacing:3px;color:#c9a227;text-transform:uppercase;font-family:sans-serif;margin-bottom:10px">Sticker hinzufügen</div>
+    <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:8px">
+      <input id="qCode" class="add-input" placeholder="Team-Code (z.B. GER)" style="flex:2 1 110px" oninput="this.value=this.value.toUpperCase()"/>
+      <input id="qPos" class="add-input" type="number" placeholder="Position (1–20)" style="flex:2 1 110px" onkeydown="if(event.key==='Enter')doAdd()"/>
+      <button onclick="doAdd()" style="flex:1 1 90px;background:linear-gradient(135deg,#c9a227,#f5d76e);border-radius:7px;padding:8px 16px;color:#1a1040;font-weight:bold;font-size:13px">+ Hinzufügen</button>
+    </div>
+    <div style="display:flex;gap:7px">
+      <input id="idInp" class="add-input" placeholder="Sondersticker: CC1, FWC5 …" style="flex:1" onkeydown="if(event.key==='Enter')doIdAdd()"/>
+      <button onclick="doIdAdd()" style="background:rgba(232,0,45,0.13);border:1px solid rgba(232,0,45,0.28);border-radius:7px;padding:8px 14px;color:#ff6680;font-size:13px">+ Sonder</button>
+    </div>
+  </div>`;
+}
+
+function doAdd() {
+  const code=document.getElementById("qCode").value.trim().toUpperCase();
+  const pos=parseInt(document.getElementById("qPos").value);
+  const team=TEAMS.find(t=>t.code===code);
+  if(!team||!pos||pos<1||pos>20){showToast("Ungültige Eingabe",true);return;}
+  const id=code+"_"+pos;
+  const name=team.players[pos-1]||"Position "+pos;
+  inc(id); showToast(team.flag+" "+name+" (#"+pos+") hinzugefügt");
+  document.getElementById("qPos").value="";
+}
+
+function doIdAdd() {
+  const id=document.getElementById("idInp").value.trim().toUpperCase();
+  let found=false;
+  SECTIONS.forEach(s=>{if(s.stickers.find(x=>x.id===id))found=true;});
+  if(!found){showToast('"'+id+'" nicht gefunden',true);return;}
+  inc(id); showToast(id+" hinzugefügt");
+  document.getElementById("idInp").value="";
+}
+
+function navHTML() {
+  const s=getStats();
+  const btn=(k,label)=>`<button class="nav-btn" onclick="setView('${k}')" style="border:1px solid ${view===k?"rgba(255,255,255,0.25)":"rgba(255,255,255,0.07)"};background:${view===k?"rgba(255,255,255,0.1)":"rgba(255,255,255,0.03)"};color:${view===k?"#f0e8d8":"#4a6070"}">${label}</button>`;
+  return `<div style="display:flex;gap:7px;margin-bottom:20px;flex-wrap:wrap">
+    ${btn("home","🌍 Teams & Sektionen")}
+    ${btn("missing","❌ Fehlend ("+s.missing+")")}
+    ${btn("doubles","♻️ Dubletten ("+s.doubles+")")}
+  </div>`;
+}
+
+function setView(v,a=null){view=v;active=a;render();}
+
+function homeHTML() {
+  const filteredTeams=TEAMS.filter(t=>!search||t.name.toLowerCase().includes(search.toLowerCase())||t.code.toLowerCase().includes(search.toLowerCase()));
+  let html=`<div class="grid-auto-190" style="margin-bottom:22px">`;
+  SECTIONS.forEach(sec=>{
+    const p=sProg(sec);
+    html+=`<div onclick="setView('section','${sec.id}')" style="background:rgba(255,255,255,0.04);border:1px solid ${sec.color}30;border-radius:12px;padding:13px;cursor:pointer" onmouseover="this.style.borderColor='${sec.color}'" onmouseout="this.style.borderColor='${sec.color}30'">
+      <div style="display:flex;align-items:center;gap:9px;margin-bottom:9px">
+        <span style="font-size:22px">${sec.emoji}</span>
+        <div><div style="font-size:13px;font-weight:bold;color:#e8dcc8">${sec.name}</div><div style="font-size:10px;color:#55687a;font-family:sans-serif">${p.owned}/${p.total}</div></div>
+      </div>
+      ${barHTML(p.pct,sec.color,3)}
+    </div>`;
+  });
+  html+=`</div>
+  <input class="search-input" placeholder="🔍 Team suchen…" value="${search}" oninput="search=this.value;renderMain()" />`;
+
+  GROUPS.forEach(grp=>{
+    const teams=filteredTeams.filter(t=>t.group===grp);
+    if(!teams.length) return;
+    const gc=GC[grp];
+    html+=`<div style="margin-bottom:20px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:9px">
+        <span style="width:22px;height:22px;border-radius:6px;background:${gc}1a;border:1px solid ${gc}44;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:bold;color:${gc};flex-shrink:0">${grp}</span>
+        <span style="font-size:11px;color:${gc};font-family:sans-serif;letter-spacing:1px;text-transform:uppercase">Gruppe ${grp}</span>
+      </div>
+      <div class="grid-auto-165">`;
+    teams.forEach(t=>{
+      const p=tProg(t.code);
+      const done=p.pct===100;
+      html+=`<div onclick="setView('team','${t.code}')" class="team-card" style="background:${done?gc+"0e":"rgba(255,255,255,0.03)"};border:1px solid ${done?gc+"44":"rgba(255,255,255,0.065)"}" onmouseover="this.style.borderColor='${gc}';this.style.transform='translateY(-1px)'" onmouseout="this.style.borderColor='${done?gc+"44":"rgba(255,255,255,0.065)"}';this.style.transform='none'">
+        <div style="font-size:26px;margin-bottom:3px">${t.flag}</div>
+        <div style="font-size:12px;font-weight:bold;color:#e8dcc8;font-family:sans-serif">${t.name}</div>
+        <div style="font-size:9px;color:#3a4e5a;font-family:sans-serif;margin-bottom:6px">${t.code}</div>
+        ${barHTML(p.pct,gc,3)}
+        <div style="font-size:10px;color:${done?"#66bb6a":"#3a4e5a"};font-family:sans-serif;margin-top:4px">${p.owned}/20${done?" ✓":""}</div>
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  return html;
+}
+
+function teamHTML() {
+  const t=TEAMS.find(x=>x.code===active); if(!t) return "";
+  const p=tProg(t.code); const gc=GC[t.group];
+  let html=`<button class="back-btn" onclick="setView('home')">← Zurück</button>
+  <div style="display:flex;align-items:center;gap:14px;margin-bottom:22px">
+    <span style="font-size:44px">${t.flag}</span>
+    <div>
+      <div style="font-size:22px;font-weight:bold;color:#f0e8d8">${t.name}</div>
+      <div style="font-size:11px;color:#55687a;font-family:sans-serif">Gruppe ${t.group} · ${p.owned}/20 · ${p.pct}%</div>
+      <div style="margin-top:7px;width:220px">${barHTML(p.pct,gc,5)}</div>
+    </div>
+  </div>
+  <div class="grid-auto-180">`;
+  for(let i=1;i<=20;i++){
+    const id=t.code+"_"+i;
+    const cnt=col[id]||0;
+    const raw=t.players[i-1]||"Position "+i;
+    const label=i===1?"🛡 Wappen":i===13?"📸 Mannschaftsfoto":raw;
+    html+=`<div class="sticker-row" style="background:${cnt>0?gc+"12":"rgba(255,255,255,0.025)"};border:1px solid ${cnt>0?gc+"40":"rgba(255,255,255,0.055)"}">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:10px;color:${gc};font-family:monospace;line-height:1;margin-bottom:1px">#${i}</div>
+        <div style="font-size:12px;color:${cnt>0?"#e8dcc8":"#3a4e5a"};font-family:sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>
+      </div>
+      ${countCtrl(id)}
+    </div>`;
+  }
+  html+=`</div>`;
+  return html;
+}
+
+function sectionHTML() {
+  const sec=SECTIONS.find(s=>s.id===active); if(!sec) return "";
+  const p=sProg(sec);
+  let html=`<button class="back-btn" onclick="setView('home')">← Zurück</button>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:22px">
+    <span style="font-size:38px">${sec.emoji}</span>
+    <div>
+      <div style="font-size:20px;font-weight:bold;color:#f0e8d8">${sec.name}</div>
+      <div style="font-size:11px;color:#55687a;font-family:sans-serif">${p.owned}/${p.total} · ${p.pct}%</div>
+      <div style="margin-top:6px;width:200px">${barHTML(p.pct,sec.color,5)}</div>
+    </div>
+  </div>
+  <div class="grid-auto-180">`;
+  sec.stickers.forEach(s=>{
+    const cnt=col[s.id]||0;
+    html+=`<div class="sticker-row" style="background:${cnt>0?sec.color+"12":"rgba(255,255,255,0.025)"};border:1px solid ${cnt>0?sec.color+"40":"rgba(255,255,255,0.055)"}">
+      <div style="flex:1;min-width:0">
+        <div style="font-size:10px;color:${sec.color};font-family:monospace;margin-bottom:1px">${s.id}</div>
+        <div style="font-size:12px;color:${cnt>0?"#e8dcc8":"#3a4e5a"};font-family:sans-serif">${s.label}</div>
+      </div>
+      ${countCtrl(s.id)}
+    </div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+function missingHTML() {
+  const list=[];
+  SECTIONS.forEach(sec=>sec.stickers.forEach(s=>{
+    if(!col[s.id]) list.push({id:s.id,label:s.id+": "+s.label,group:sec.name,color:sec.color,btn:s.id});
+  }));
+  TEAMS.forEach(t=>{
+    for(let i=1;i<=20;i++){
+      const id=t.code+"_"+i;
+      if(!col[id]){
+        const raw=t.players[i-1]||"Pos "+i;
+        const label=(i===1?"🛡 ":i===13?"📸 ":"")+raw;
+        list.push({id,label:"#"+i+" "+label,group:t.flag+" "+t.name,color:GC[t.group],btn:"#"+i+" "+raw.substring(0,12)});
+      }
+    }
+  });
+  if(!list.length) return `<div style="text-align:center;padding:60px;font-size:22px;color:#66bb6a">🎉 Album vollständig!</div>`;
+  const grouped={};
+  list.forEach(s=>{ if(!grouped[s.group]) grouped[s.group]={color:s.color,items:[]}; grouped[s.group].items.push(s); });
+  let html=`<div style="font-size:12px;color:#55687a;font-family:sans-serif;margin-bottom:16px">${list.length} fehlende Sticker — Klick fügt direkt hinzu</div>`;
+  Object.entries(grouped).forEach(([grp,{color,items}])=>{
+    html+=`<div style="margin-bottom:16px">
+      <div style="font-size:11px;color:${color};font-family:sans-serif;font-weight:bold;margin-bottom:7px">${grp} <span style="color:#334455;font-weight:normal">(${items.length})</span></div>
+      <div style="display:flex;flex-wrap:wrap;gap:5px">`;
+    items.forEach(s=>{
+      html+=`<button onclick="inc('${s.id}');showToast('Hinzugefügt');renderMain()" title="${s.label}" style="padding:3px 10px;border-radius:6px;font-size:11px;border:1px solid ${color}44;background:${color}0f;color:${color};font-family:sans-serif">${s.btn}</button>`;
+    });
+    html+=`</div></div>`;
+  });
+  return html;
+}
+
+function doublesHTML() {
+  const list=[];
+  SECTIONS.forEach(sec=>sec.stickers.forEach(s=>{
+    if((col[s.id]||0)>1) list.push({id:s.id,label:s.label,count:col[s.id],group:sec.name,color:sec.color});
+  }));
+  TEAMS.forEach(t=>{
+    for(let i=1;i<=20;i++){
+      const id=t.code+"_"+i;
+      if((col[id]||0)>1) list.push({id,label:"#"+i+" "+(t.players[i-1]||""),count:col[id],group:t.flag+" "+t.name,color:GC[t.group]});
+    }
+  });
+  if(!list.length) return `<div style="text-align:center;padding:60px;font-size:15px;color:#55687a;font-family:sans-serif">Noch keine Dubletten</div>`;
+  const grouped={};
+  list.forEach(s=>{ if(!grouped[s.group]) grouped[s.group]={color:s.color,items:[]}; grouped[s.group].items.push(s); });
+  let html=`<div style="font-size:12px;color:#55687a;font-family:sans-serif;margin-bottom:16px">${list.length} Sticker mit Dubletten</div>`;
+  Object.entries(grouped).forEach(([grp,{color,items}])=>{
+    html+=`<div style="margin-bottom:16px">
+      <div style="font-size:11px;color:${color};font-family:sans-serif;font-weight:bold;margin-bottom:7px">${grp}</div>
+      <div class="grid-auto-180">`;
+    items.forEach(s=>{
+      html+=`<div class="sticker-row" style="background:${color}10;border:1px solid ${color}44">
+        <div style="flex:1;min-width:0">
+          <div style="font-size:10px;color:${color};font-family:monospace">${s.id}</div>
+          <div style="font-size:12px;color:#c0d0e0;font-family:sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.label}</div>
+        </div>
+        ${countCtrl(s.id)}
+      </div>`;
+    });
+    html+=`</div></div>`;
+  });
+  return html;
+}
+
+function renderMain() {
+  let main="";
+  if(view==="home"&&!active) main=homeHTML();
+  else if(view==="team"&&active) main=teamHTML();
+  else if(view==="section"&&active) main=sectionHTML();
+  else if(view==="missing") main=missingHTML();
+  else if(view==="doubles") main=doublesHTML();
+  document.getElementById("main-content").innerHTML=main;
+}
+
+function render() {
+  document.getElementById("root").innerHTML=`
+    ${headerHTML()}
+    ${addBoxHTML()}
+    ${navHTML()}
+    <div id="main-content"></div>
+    <div style="text-align:center;margin-top:38px;font-size:9px;color:#151e2a;font-family:sans-serif;letter-spacing:2px">DATEN WERDEN LOKAL IM BROWSER GESPEICHERT</div>
+  `;
+  renderMain();
+}
+
+render();
+</script>
+</body>
+</html>
