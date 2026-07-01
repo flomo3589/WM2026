@@ -1,1 +1,770 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Limassol mit der Familie</title>
+<meta name="theme-color" content="#1B4B66">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Limassol">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Karla:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<style>
+  :root{
+    --sea:#1B4B66;
+    --sea-deep:#0E2E40;
+    --terracotta:#C1652F;
+    --olive:#6E7F52;
+    --sand:#EDE3CD;
+    --cream:#FAF6EE;
+    --ink:#2B2620;
+    --line:#DCD2B8;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Karla',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{
+    font-family:'Fraunces',serif;
+    margin:0;
+  }
+  .mono{font-family:'JetBrains Mono',monospace;}
 
+  /* ---------- Header ---------- */
+  header{
+    background:var(--sea);
+    color:var(--cream);
+    padding:28px 20px 0 20px;
+    position:relative;
+  }
+  header .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    opacity:0.75;
+  }
+  header h1{
+    font-size:clamp(28px,7vw,40px);
+    font-weight:700;
+    margin-top:6px;
+    line-height:1.05;
+  }
+  header p{
+    margin:8px 0 24px 0;
+    opacity:0.85;
+    max-width:46ch;
+    font-size:15px;
+  }
+  .wave{
+    display:block;
+    width:100%;
+    height:28px;
+  }
+
+  /* ---------- Tabs ---------- */
+  .tabs{
+    display:flex;
+    gap:0;
+    background:var(--cream);
+    padding:0 16px;
+    max-width:720px;
+    margin:0 auto;
+    position:sticky;
+    top:0;
+    z-index:20;
+    border-bottom:1px solid var(--line);
+  }
+  .tab-btn{
+    flex:1;
+    border:none;
+    background:none;
+    padding:14px 8px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:#8a8168;
+    cursor:pointer;
+    position:relative;
+    transition:color 0.2s;
+  }
+  .tab-btn.active{ color:var(--ink); font-weight:600; }
+  .tab-btn.active::after{
+    content:"";
+    position:absolute;
+    left:12px; right:12px; bottom:-1px;
+    height:3px;
+    background:var(--terracotta);
+    border-radius:2px 2px 0 0;
+  }
+
+  main{
+    max-width:720px;
+    margin:0 auto;
+    padding:20px 16px 80px 16px;
+  }
+  .view{ display:none; }
+  .view.active{ display:block; }
+
+  /* ---------- Day planner ---------- */
+  .day-card{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:14px;
+    margin-bottom:18px;
+    overflow:hidden;
+  }
+  .day-head{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:14px 16px;
+    background:var(--sand);
+  }
+  .day-num{
+    font-family:'JetBrains Mono',monospace;
+    font-weight:600;
+    font-size:13px;
+    background:var(--sea);
+    color:var(--cream);
+    padding:4px 9px;
+    border-radius:999px;
+    flex-shrink:0;
+  }
+  .day-title-input{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:17px;
+    border:none;
+    background:none;
+    flex:1;
+    min-width:0;
+    color:var(--ink);
+  }
+  .day-title-input:focus{ outline:none; border-bottom:1px dashed var(--terracotta); }
+  .day-date-input{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:3px 6px;
+    color:#6b6350;
+    background:#fff;
+    width:118px;
+  }
+  .icon-btn{
+    border:none;
+    background:none;
+    cursor:pointer;
+    color:#a89c7d;
+    font-size:16px;
+    padding:4px 6px;
+    line-height:1;
+  }
+  .icon-btn:hover{ color:var(--terracotta); }
+
+  .stops{
+    padding:14px 16px 6px 16px;
+    position:relative;
+  }
+  .stop{
+    display:flex;
+    gap:12px;
+    position:relative;
+    padding-bottom:18px;
+  }
+  .stop:not(:last-child)::before{
+    content:"";
+    position:absolute;
+    left:5px;
+    top:16px;
+    bottom:-2px;
+    width:0;
+    border-left:2px dotted var(--line);
+  }
+  .stop-marker{
+    width:12px;
+    height:12px;
+    border-radius:50%;
+    background:var(--terracotta);
+    border:2px solid #fff;
+    box-shadow:0 0 0 1px var(--terracotta);
+    margin-top:5px;
+    flex-shrink:0;
+    cursor:pointer;
+  }
+  .stop.done .stop-marker{
+    background:#fff;
+    box-shadow:0 0 0 1px #b8ad8f;
+  }
+  .stop-body{ flex:1; min-width:0; }
+  .stop-row1{ display:flex; gap:8px; align-items:center; }
+  .stop-time{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:3px 5px;
+    width:64px;
+    color:var(--ink);
+    background:#fdfbf5;
+  }
+  .stop-title{
+    font-family:'Karla',sans-serif;
+    font-weight:700;
+    font-size:15px;
+    border:none;
+    background:none;
+    flex:1;
+    min-width:0;
+    color:var(--ink);
+  }
+  .stop-title:focus, .stop-time:focus{ outline:none; border-color:var(--terracotta); }
+  .stop.done .stop-title{ text-decoration:line-through; color:#9a927c; }
+  .stop-note{
+    width:100%;
+    border:none;
+    background:none;
+    font-size:13px;
+    color:#6b6350;
+    margin-top:3px;
+    resize:none;
+    font-family:'Karla',sans-serif;
+    padding:0;
+  }
+  .stop-note:focus{ outline:none; }
+  .stop-del{ opacity:0.5; }
+
+  .attachments{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin-top:8px;
+  }
+  .thumb{
+    position:relative;
+    width:52px;
+    height:52px;
+    border-radius:8px;
+    overflow:hidden;
+    border:1px solid var(--line);
+    flex-shrink:0;
+  }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb-del{
+    position:absolute;
+    top:1px; right:1px;
+    background:rgba(43,38,32,0.7);
+    color:#fff;
+    border:none;
+    border-radius:50%;
+    width:16px; height:16px;
+    font-size:10px;
+    line-height:16px;
+    padding:0;
+    cursor:pointer;
+  }
+  .thumb-add{
+    width:52px;
+    height:52px;
+    border-radius:8px;
+    border:1px dashed #b8ad8f;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:#a89c7d;
+    font-size:20px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .thumb-add:hover{ border-color:var(--terracotta); color:var(--terracotta); }
+
+  .add-stop-btn, .add-day-btn{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.04em;
+    background:none;
+    border:1px dashed #b8ad8f;
+    border-radius:8px;
+    color:#6b6350;
+    padding:8px 12px;
+    cursor:pointer;
+    width:100%;
+    text-align:center;
+    margin:6px 0 14px 0;
+  }
+  .add-stop-btn:hover, .add-day-btn:hover{ border-color:var(--terracotta); color:var(--terracotta); }
+  .add-day-btn{ margin-bottom:0; }
+
+  /* ---------- Map view ---------- */
+  #map{
+    height:300px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    margin-bottom:18px;
+  }
+  .legend{
+    display:flex;
+    gap:16px;
+    font-size:12px;
+    color:#6b6350;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .legend span{ display:flex; align-items:center; gap:5px; }
+  .dot{ width:9px; height:9px; border-radius:50%; display:inline-block; }
+
+  .cat-group{ margin-bottom:20px; }
+  .cat-title{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:#8a8168;
+    margin-bottom:8px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .place{
+    display:flex;
+    align-items:flex-start;
+    gap:10px;
+    padding:10px 4px;
+    border-bottom:1px solid var(--line);
+    cursor:pointer;
+  }
+  .place:last-child{ border-bottom:none; }
+  .place-check{
+    width:20px;
+    height:20px;
+    border-radius:6px;
+    border:2px solid #b8ad8f;
+    flex-shrink:0;
+    margin-top:2px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    color:#fff;
+    background:#fff;
+  }
+  .place.visited .place-check{ background:var(--olive); border-color:var(--olive); }
+  .place-name{ font-weight:700; font-size:14.5px; }
+  .place.visited .place-name{ color:#9a927c; text-decoration:line-through; }
+  .place-note{ font-size:13px; color:#6b6350; margin-top:2px; }
+
+  footer{
+    text-align:center;
+    font-size:11.5px;
+    color:#a89c7d;
+    padding:20px;
+    font-family:'JetBrains Mono',monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Limassol · Zypern</div>
+  <h1>Familienzeit&nbsp;am&nbsp;Meer</h1>
+  <p>Euer Tagesplan und alle Highlights an einem Ort — für Ben (8) und Emil (4), zum Abhaken unterwegs.</p>
+  <svg class="wave" viewBox="0 0 400 20" preserveAspectRatio="none">
+    <path d="M0,10 Q25,0 50,10 T100,10 T150,10 T200,10 T250,10 T300,10 T350,10 T400,10 V20 H0 Z" fill="#FAF6EE"></path>
+  </svg>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" data-view="planner">Tagesplan</button>
+  <button class="tab-btn" data-view="map">Karte &amp; Highlights</button>
+</div>
+
+<main>
+  <section id="view-planner" class="view active">
+    <div id="days"></div>
+    <button class="add-day-btn" id="addDayBtn">+ Tag hinzufügen</button>
+  </section>
+
+  <section id="view-map" class="view">
+    <div id="map"></div>
+    <div class="legend">
+      <span><span class="dot" style="background:var(--terracotta)"></span>Essen</span>
+      <span><span class="dot" style="background:var(--olive)"></span>Aktivität</span>
+      <span><span class="dot" style="background:var(--sea)"></span>Strand</span>
+    </div>
+    <div id="placeGroups"></div>
+  </section>
+</main>
+
+<footer id="saveStatus">wird geladen …</footer>
+
+<script>
+(function(){
+  const CATS = {
+    restaurant: { label: "Essen", color: "#C1652F" },
+    activity:   { label: "Aktivitäten", color: "#6E7F52" },
+    beach:      { label: "Strände", color: "#1B4B66" }
+  };
+
+  const PLACES = [
+    { id:"meze", name:"MEZE Taverna", cat:"restaurant", lat:34.6765731, lng:33.0474854, note:"Mezze zum Teilen, sehr beliebt" },
+    { id:"terrys", name:"Terry's place", cat:"restaurant", lat:34.6841549, lng:33.0587495, note:"Günstige Fischtaverna, gratis Obst & Eis" },
+    { id:"cookhouse", name:"The Cookhouse", cat:"restaurant", lat:34.6824513, lng:33.0468855, note:"Tolles Frühstück/Brunch" },
+    { id:"jamie", name:"Jamie Oliver Kitchen", cat:"restaurant", lat:34.6702018, lng:33.0408486, note:"An der Marina" },
+    { id:"zoo", name:"Limassol Zoo", cat:"activity", lat:34.6834125, lng:33.0552031, note:"Kleiner Zoo, direkt neben dem Park" },
+    { id:"garden", name:"Municipal Garden", cat:"activity", lat:34.6831365, lng:33.0548039, note:"Park mit Spielplatz" },
+    { id:"castle", name:"Lemesos Castle", cat:"activity", lat:34.6723851, lng:33.0421443, note:"Ritter & Rüstungen in der Altstadt" },
+    { id:"motor", name:"Cyprus Motor Museum", cat:"activity", lat:34.6656927, lng:32.9931309, note:"Alte Autos" },
+    { id:"arizona", name:"Arizona Luna Park", cat:"activity", lat:34.6682020, lng:32.9069230, note:"Kleiner Vergnügungspark" },
+    { id:"ladysmile", name:"Lady's Mile Big Beach", cat:"beach", lat:34.6146916, lng:33.0053741, note:"Sandstrand, flacher Einstieg" },
+    { id:"kourion", name:"Kourion Beach", cat:"beach", lat:34.6658863, lng:32.8771663, note:"Langer Sandstrand, sanfter Einstieg" }
+  ];
+
+  const uid = () => Math.random().toString(36).slice(2,9);
+
+  const TRIP_DATES = ["2026-07-04","2026-07-05","2026-07-06","2026-07-07","2026-07-08","2026-07-09","2026-07-10","2026-07-11","2026-07-12","2026-07-13","2026-07-14"];
+
+  function emptyDay(idx){
+    return { id: uid(), label:`Tag ${idx+1}`, date: TRIP_DATES[idx] || "", stops: [] };
+  }
+
+  function defaultState(){
+    const days = TRIP_DATES.map((date, idx)=> emptyDay(idx));
+    // ein paar Beispiel-Programmpunkte aus den Empfehlungen, frei anpassbar
+    days[0].stops = [
+      { id: uid(), time:"10:00", title:"Limassol Zoo & Park", note:"Zoo, danach Spielplatz im Municipal Garden", done:false, attachments:[] },
+      { id: uid(), time:"13:00", title:"Mittagessen bei Terry's place", note:"Gratis Obst & Eis zum Nachtisch", done:false, attachments:[] }
+    ];
+    days[1].stops = [
+      { id: uid(), time:"10:00", title:"Lemesos Castle", note:"Ritter & Rüstungen in der Altstadt", done:false, attachments:[] },
+      { id: uid(), time:"19:00", title:"Abendessen: MEZE Taverna", note:"Mezze zum Teilen", done:false, attachments:[] }
+    ];
+    days[2].stops = [
+      { id: uid(), time:"11:00", title:"Cyprus Motor Museum", note:"", done:false, attachments:[] },
+      { id: uid(), time:"14:00", title:"Lady's Mile Beach", note:"Baden & Sandburgen", done:false, attachments:[] }
+    ];
+    return { days, visited: {} };
+  }
+
+  let state = null;
+  const STORAGE_KEY = 'limassol-trip-state-v1';
+  const statusEl = () => document.getElementById('saveStatus');
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      state = raw ? JSON.parse(raw) : defaultState();
+      if(statusEl()) statusEl().textContent = 'gespeichert auf diesem Gerät';
+    }catch(e){
+      state = defaultState();
+      if(statusEl()) statusEl().textContent = 'neu gestartet (kein gespeicherter Stand gefunden)';
+    }
+    render();
+  }
+
+  function saveState(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const t = new Date();
+      const hh = String(t.getHours()).padStart(2,'0');
+      const mm = String(t.getMinutes()).padStart(2,'0');
+      if(statusEl()) statusEl().textContent = `gespeichert um ${hh}:${mm}`;
+    }catch(e){
+      console.error('Speichern fehlgeschlagen', e);
+      if(statusEl()) statusEl().textContent = '⚠️ Speichern fehlgeschlagen: ' + (e && e.message ? e.message : 'unbekannter Fehler');
+    }
+  }
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('view-'+btn.dataset.view).classList.add('active');
+      if(btn.dataset.view === 'map' && map){ setTimeout(()=> map.invalidateSize(), 50); }
+    });
+  });
+
+  // ---------- Day planner rendering ----------
+  const daysEl = document.getElementById('days');
+
+  function render(){
+    daysEl.innerHTML = '';
+    state.days.forEach((day, dIdx)=>{
+      const card = document.createElement('div');
+      card.className = 'day-card';
+
+      const head = document.createElement('div');
+      head.className = 'day-head';
+      head.innerHTML = `
+        <span class="day-num mono">${dIdx+1}</span>
+        <input class="day-title-input" value="${escapeAttr(day.label)}" data-day="${day.id}" data-field="label">
+        <input type="date" class="day-date-input mono" value="${escapeAttr(day.date)}" data-day="${day.id}" data-field="date">
+        <button class="icon-btn" data-action="del-day" data-day="${day.id}" title="Tag löschen">✕</button>
+      `;
+      card.appendChild(head);
+
+      const stopsWrap = document.createElement('div');
+      stopsWrap.className = 'stops';
+      day.stops.forEach(stop=>{
+        const s = document.createElement('div');
+        s.className = 'stop' + (stop.done ? ' done' : '');
+        s.innerHTML = `
+          <div class="stop-marker" data-action="toggle-stop" data-day="${day.id}" data-stop="${stop.id}"></div>
+          <div class="stop-body">
+            <div class="stop-row1">
+              <input class="stop-time mono" value="${escapeAttr(stop.time)}" data-day="${day.id}" data-stop="${stop.id}" data-field="time">
+              <input class="stop-title" value="${escapeAttr(stop.title)}" placeholder="Was steht an?" data-day="${day.id}" data-stop="${stop.id}" data-field="title">
+              <button class="icon-btn stop-del" data-action="del-stop" data-day="${day.id}" data-stop="${stop.id}">✕</button>
+            </div>
+            <textarea class="stop-note" rows="1" placeholder="Notiz (optional)" data-day="${day.id}" data-stop="${stop.id}" data-field="note">${escapeHtml(stop.note)}</textarea>
+            <div class="attachments">
+              ${(stop.attachments||[]).map(a => `
+                <div class="thumb">
+                  <img src="${a.data}" alt="${escapeAttr(a.name||'Foto')}">
+                  <button class="thumb-del" data-action="del-photo" data-day="${day.id}" data-stop="${stop.id}" data-photo="${a.id}" title="Entfernen">✕</button>
+                </div>
+              `).join('')}
+              <label class="thumb-add">
+                +
+                <input type="file" accept="image/*" capture="environment" data-action="add-photo" data-day="${day.id}" data-stop="${stop.id}" hidden>
+              </label>
+            </div>
+          </div>
+        `;
+        stopsWrap.appendChild(s);
+      });
+      card.appendChild(stopsWrap);
+
+      const addStopBtn = document.createElement('button');
+      addStopBtn.className = 'add-stop-btn';
+      addStopBtn.textContent = '+ Programmpunkt';
+      addStopBtn.dataset.action = 'add-stop';
+      addStopBtn.dataset.day = day.id;
+      card.querySelector('.stops').after(addStopBtn);
+
+      daysEl.appendChild(card);
+    });
+    attachDayListeners();
+    autosizeNotes();
+  }
+
+  function escapeHtml(str){
+    return (str||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  }
+  function escapeAttr(str){ return escapeHtml(str); }
+
+  function autosizeNotes(){
+    document.querySelectorAll('.stop-note').forEach(el=>{
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+      el.addEventListener('input', ()=>{
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+      });
+    });
+  }
+
+  function attachDayListeners(){
+    daysEl.querySelectorAll('input, textarea').forEach(input=>{
+      if(input.type === 'file') return;
+      input.addEventListener('input', onFieldChange);
+      input.addEventListener('change', onFieldChange);
+    });
+    daysEl.querySelectorAll('input[type="file"][data-action="add-photo"]').forEach(input=>{
+      input.addEventListener('change', onPhotoAdd);
+    });
+    daysEl.querySelectorAll('[data-action]').forEach(el=>{
+      if(el.type === 'file') return;
+      el.addEventListener('click', onAction);
+    });
+  }
+
+  function onFieldChange(e){
+    const el = e.target;
+    const dayId = el.dataset.day;
+    const stopId = el.dataset.stop;
+    const field = el.dataset.field;
+    const day = state.days.find(d=>d.id===dayId);
+    if(!day) return;
+    if(stopId){
+      const stop = day.stops.find(s=>s.id===stopId);
+      if(stop) stop[field] = el.value;
+    } else {
+      day[field] = el.value;
+    }
+    saveState();
+  }
+
+  function onAction(e){
+    const el = e.currentTarget;
+    const action = el.dataset.action;
+    const dayId = el.dataset.day;
+    const day = state.days.find(d=>d.id===dayId);
+    if(action === 'del-day'){
+      state.days = state.days.filter(d=>d.id!==dayId);
+      render(); saveState();
+    } else if(action === 'add-stop'){
+      day.stops.push({ id:uid(), time:'', title:'', note:'', done:false, attachments:[] });
+      render(); saveState();
+    } else if(action === 'del-stop'){
+      day.stops = day.stops.filter(s=>s.id!==el.dataset.stop);
+      render(); saveState();
+    } else if(action === 'toggle-stop'){
+      const stop = day.stops.find(s=>s.id===el.dataset.stop);
+      stop.done = !stop.done;
+      render(); saveState();
+    } else if(action === 'del-photo'){
+      const stop = day.stops.find(s=>s.id===el.dataset.stop);
+      stop.attachments = (stop.attachments||[]).filter(a=>a.id!==el.dataset.photo);
+      render(); saveState();
+    }
+  }
+
+  function resizeImage(file, maxDim, quality){
+    return new Promise((resolve, reject)=>{
+      const reader = new FileReader();
+      reader.onerror = () => reject(reader.error);
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Bild konnte nicht gelesen werden'));
+        img.onload = () => {
+          let { width, height } = img;
+          if(width > height && width > maxDim){
+            height = Math.round(height * (maxDim/width)); width = maxDim;
+          } else if(height > maxDim){
+            width = Math.round(width * (maxDim/height)); height = maxDim;
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width; canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function onPhotoAdd(e){
+    const input = e.target;
+    const file = input.files && input.files[0];
+    if(!file) return;
+    const dayId = input.dataset.day;
+    const stopId = input.dataset.stop;
+    const day = state.days.find(d=>d.id===dayId);
+    const stop = day && day.stops.find(s=>s.id===stopId);
+    if(!stop) return;
+    try{
+      const dataUrl = await resizeImage(file, 800, 0.65);
+      stop.attachments = stop.attachments || [];
+      stop.attachments.push({ id: uid(), name: file.name, data: dataUrl });
+      render();
+      await saveState();
+    }catch(err){
+      console.error('Foto konnte nicht gespeichert werden', err);
+      alert('Das Foto konnte nicht gespeichert werden. Versuch es mit einem kleineren Bild.');
+    }
+    input.value = '';
+  }
+
+  document.getElementById('addDayBtn').addEventListener('click', ()=>{
+    state.days.push({ id:uid(), label:`Tag ${state.days.length+1}`, date:'', stops:[] });
+    render(); saveState();
+  });
+
+  // ---------- Map & checklist ----------
+  let map = null;
+  const markers = {};
+  try{
+    map = L.map('map', { scrollWheelZoom:false }).setView([34.674, 33.02], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap',
+      maxZoom: 18
+    }).addTo(map);
+
+    PLACES.forEach(p=>{
+      const icon = L.divIcon({
+        className: '',
+        html: `<div style="width:16px;height:16px;border-radius:50%;background:${CATS[p.cat].color};border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,0.4)"></div>`,
+        iconSize:[16,16], iconAnchor:[8,8]
+      });
+      const m = L.marker([p.lat, p.lng], { icon }).addTo(map);
+      m.bindPopup(`<strong>${p.name}</strong><br>${p.note}`);
+      markers[p.id] = m;
+    });
+  }catch(e){
+    console.error('Karte konnte nicht geladen werden', e);
+  }
+
+  const groupsEl = document.getElementById('placeGroups');
+  function renderPlaces(){
+    groupsEl.innerHTML = '';
+    Object.keys(CATS).forEach(catKey=>{
+      const items = PLACES.filter(p=>p.cat===catKey);
+      if(!items.length) return;
+      const group = document.createElement('div');
+      group.className = 'cat-group';
+      group.innerHTML = `<div class="cat-title"><span class="dot" style="background:${CATS[catKey].color}"></span>${CATS[catKey].label}</div>`;
+      items.forEach(p=>{
+        const visited = !!state.visited[p.id];
+        const row = document.createElement('div');
+        row.className = 'place' + (visited ? ' visited' : '');
+        row.innerHTML = `
+          <div class="place-check" data-place="${p.id}">${visited ? '✓' : ''}</div>
+          <div>
+            <div class="place-name">${p.name}</div>
+            <div class="place-note">${p.note}</div>
+          </div>
+        `;
+        row.addEventListener('click', (e)=>{
+          if(e.target.closest('.place-check')){
+            state.visited[p.id] = !state.visited[p.id];
+            saveState();
+            renderPlaces();
+          } else if(map && markers[p.id]){
+            map.setView([p.lat, p.lng], 15);
+            markers[p.id].openPopup();
+          }
+        });
+        group.appendChild(row);
+      });
+      groupsEl.appendChild(group);
+    });
+  }
+
+  const originalRender = render;
+  render = function(){
+    originalRender();
+    if(state) renderPlaces();
+  };
+
+  loadState();
+
+  document.addEventListener('visibilitychange', ()=>{
+    if(document.visibilityState === 'hidden' && state) saveState();
+  });
+  window.addEventListener('pagehide', ()=>{ if(state) saveState(); });
+
+  if('serviceWorker' in navigator){
+    window.addEventListener('load', ()=>{
+      navigator.serviceWorker.register('service-worker.js').catch(e=>console.error('SW-Registrierung fehlgeschlagen', e));
+    });
+  }
+})();
+</script>
+</body>
+</html>
